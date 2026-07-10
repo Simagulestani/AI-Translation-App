@@ -1,35 +1,42 @@
 # PollyGlot – AI Translation App
 
-An AI-powered translation app built with React and Cloudflare Workers. Uses OpenRouter (OpenAI GPT-4o-mini) for accurate translations.
+AI-powered translation app built with React, Cloudflare Workers, and OpenRouter (OpenAI GPT).
 
-## Features
+Translate text into French, Spanish, or Japanese with clean UI and secure API handling.
 
-- Translate text into French, Spanish, or Japanese
-- Clean, parrot-themed UI with radio button language selection
-- Secure API key management via Cloudflare Workers
-- Loading states, error handling, and reset functionality
-
-## Tech Stack
+## Stack
 
 - **Frontend**: React 19 + Vite
-- **Backend**: Cloudflare Workers
-- **AI**: OpenRouter (OpenAI GPT-4o-mini)
+- **Backend**: Cloudflare Workers (API proxy)
+- **AI**: OpenRouter — `openai/gpt-oss-120b (free)`
 - **Deployment**: Cloudflare Pages + Workers
 
-## Setup
+## Local Development
 
-1. Clone the repo
-2. Install dependencies: `npm install`
-3. Create a Cloudflare Worker with your OpenRouter API key:
+1. Get a free API key at https://openrouter.ai/keys
+2. Create `.env` file:
    ```
-   wrangler secret put OPENROUTER_API_KEY
+   VITE_OPENROUTER_API_KEY=sk-or-v1-your-key-here
    ```
-4. Deploy the worker: `npm run deploy:worker`
-5. Build and deploy frontend: `npm run build && npm run deploy:pages`
+3. Run: `npm run dev`
+4. Open http://localhost:5173
 
-## Live Demo
+## Production Deployment
 
-[Deployed URL](https://pollyglot-ai-translation-app.pages.dev)
+### Worker (API proxy)
+```bash
+cd worker
+wrangler secret put OPENROUTER_API_KEY  # enter your key
+wrangler deploy
+```
+
+### Pages (frontend)
+```bash
+npm run build
+wrangler pages deploy dist --project-name pollyglot-ai-translation-app
+```
+
+Wire the Worker as a Pages Function in Cloudflare Dashboard.
 
 ## License
 
