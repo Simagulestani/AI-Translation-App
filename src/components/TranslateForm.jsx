@@ -1,7 +1,9 @@
 function TranslateForm({
   LANGUAGES,
-  selectedLanguage,
-  onSelectLanguage,
+  sourceLanguage,
+  targetLanguage,
+  onSelectSourceLanguage,
+  onSelectTargetLanguage,
   sourceText,
   onChangeSourceText,
   isLoading,
@@ -25,19 +27,41 @@ function TranslateForm({
       </div>
 
       <div className="form-section">
-        <label className="section-label">Select language</label>
+        <label className="section-label">Translate from</label>
         <div className="language-options">
           {LANGUAGES.map((lang) => (
             <label
               key={lang.code}
-              className={`language-option ${selectedLanguage === lang.code ? 'active' : ''}`}
+              className={`language-option ${sourceLanguage === lang.code ? 'active' : ''}`}
             >
               <input
                 type="radio"
-                name="language"
+                name="source-language"
                 value={lang.code}
-                checked={selectedLanguage === lang.code}
-                onChange={() => onSelectLanguage(lang.code)}
+                checked={sourceLanguage === lang.code}
+                onChange={() => onSelectSourceLanguage(lang.code)}
+              />
+              <span className="flag">{lang.flag}</span>
+              <span className="lang-label">{lang.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="form-section">
+        <label className="section-label">Translate to</label>
+        <div className="language-options">
+          {LANGUAGES.map((lang) => (
+            <label
+              key={lang.code}
+              className={`language-option ${targetLanguage === lang.code ? 'active' : ''}`}
+            >
+              <input
+                type="radio"
+                name="target-language"
+                value={lang.code}
+                checked={targetLanguage === lang.code}
+                onChange={() => onSelectTargetLanguage(lang.code)}
               />
               <span className="flag">{lang.flag}</span>
               <span className="lang-label">{lang.label}</span>

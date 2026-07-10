@@ -5,38 +5,17 @@ import ResultView from './components/ResultView'
 import './App.css'
 
 const LANGUAGES = [
+  { code: 'english', label: 'English', flag: '🇬🇧' },
   { code: 'french', label: 'French', flag: '🇫🇷' },
-  { code: 'spanish', label: 'Spanish', flag: '🇪🇸' },
-  { code: 'japanese', label: 'Japanese', flag: '🇯🇵' },
+  { code: 'persian', label: 'Persian', flag: '🇮🇷' },
+  { code: 'german', label: 'German', flag: '🇩🇪' },
 ]
 
 const API_KEY = import.meta.env.VITE_OPENROUTER_API_KEY || ''
 
-function callOpenRouter(text, language, apiKey, model) {
-  const systemPrompt = `You are PollyGlot, an expert translator. Translate the user's text into ${language}. Return ONLY the translated text, nothing else. No explanations, no notes, no quotes.`
-
-  return fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${apiKey}`,
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'PollyGlot',
-    },
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: text },
-      ],
-      temperature: 0.5,
-      max_tokens: 500,
-    }),
-  })
-}
-
 function App() {
-  const [selectedLanguage, setSelectedLanguage] = useState('french')
+  const [sourceLanguage, setSourceLanguage] = useState('english')
+  const [targetLanguage, setTargetLanguage] = useState('french')
   const [sourceText, setSourceText] = useState('')
   const [translation, setTranslation] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -58,34 +37,56 @@ function App() {
     setShowResult(false)
 
     try {
-      const models = ['openai/gpt-oss-120b:free', 'openrouter/free']
-      let translationText = ''
-      let lastErr = ''
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 8000)
 
-      for (const model of models) {
-        const res = await callOpenRouter(trimmed, selectedLanguage, API_KEY, model)
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        signal: controller.signal,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${API_KEY}`,
+          'HTTP-Referer': window.location.origin,
+          'X-Title': 'PollyGlot',
+        },
+        body: JSON.stringify({
+          model: 'openrouter/free',
+          messages: [
+            {
+              role: 'system',
+              content: `You are PollyGlot, an expert translator. Translate the user's text into ${targetLanguage}. Return ONLY the translated text, nothing else. No explanations, no notes, no quotes.`,
+            },
+            { role: 'user', content: trimmed },
+          ],
+          temperature: 0.5,
+          max_tokens: 500,
+        }),
+      })
 
-        if (res.ok) {
-          const data = await res.json()
-          translationText = data.choices?.[0]?.message?.content
-          if (translationText) break
-        } else {
-          const errBody = await res.text()
-          try {
-            const errJson = JSON.parse(errBody)
-            lastErr = errJson.error?.message || errJson.error || 'Unknown error'
-          } catch (_) {
-            lastErr = 'Unknown error'
-          }
+      clearTimeout(timeout)
+
+      if (!res.ok) {
+        const errBody = await res.text()
+        try {
+          const errJson = JSON.parse(errBody)
+          throw new Error(errJson.error?.message || errJson.error || 'Unknown error')
+        } catch (_) {
+          throw new Error('Unknown error')
         }
       }
 
-      if (!translationText) throw new Error(lastErr || 'Translation failed')
+      const data = await res.json()
+      const translationText = data.choices?.[0]?.message?.content
+      if (!translationText) throw new Error('Empty response')
 
       setTranslation(translationText)
       setShowResult(true)
     } catch (err) {
-      setError(err.message)
+      if (err.name === 'AbortError') {
+        setError('Request timed out. Please try again.')
+      } else {
+        setError(err.message)
+      }
     } finally {
       setIsLoading(false)
     }
@@ -96,10 +97,12 @@ function App() {
     setTranslation('')
     setError('')
     setShowResult(false)
-    setSelectedLanguage('french')
+    setSourceLanguage('english')
+    setTargetLanguage('french')
   }
 
-  const languageLabel = LANGUAGES.find((l) => l.code === selectedLanguage)?.label || ''
+  const sourceLabel = LANGUAGES.find((l) => l.code === sourceLanguage)?.label || ''
+  const targetLabel = LANGUAGES.find((l) => l.code === targetLanguage)?.label || ''
 
   return (
     <div className="app-container">
@@ -108,8 +111,10 @@ function App() {
         {!showResult ? (
           <TranslateForm
             LANGUAGES={LANGUAGES}
-            selectedLanguage={selectedLanguage}
-            onSelectLanguage={setSelectedLanguage}
+            sourceLanguage={sourceLanguage}
+            targetLanguage={targetLanguage}
+            onSelectSourceLanguage={setSourceLanguage}
+            onSelectTargetLanguage={setTargetLanguage}
             sourceText={sourceText}
             onChangeSourceText={setSourceText}
             isLoading={isLoading}
@@ -120,7 +125,8 @@ function App() {
           <ResultView
             sourceText={sourceText}
             translation={translation}
-            language={languageLabel}
+            sourceLanguage={sourceLabel}
+            targetLanguage={targetLabel}
             onReset={handleReset}
           />
         )}
