@@ -2,7 +2,7 @@
 
 AI-powered translation app built with React, Cloudflare Workers, and OpenRouter (OpenAI GPT).
 
-Translate text into French, Spanish, or Japanese with clean UI and secure API handling.
+Translate text into French, Persian, or German with clean UI and secure API handling.
 
 ## Stack
 
